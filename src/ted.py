@@ -12,7 +12,7 @@ import sam
 ADRES = "https://api.ted.europa.eu/v3/notices/search"
 DOSYA = "veri/ted.jsonl.gz"
 EN_COK_ISTEK = 60
-BEKLEME = 2
+BEKLEME = 6          # iki istek arası saniye
 # İletişim bilgisi içeren alan istenmez.
 ALANLAR = [
     "publication-number", "publication-date", "notice-type", "notice-title",
@@ -54,13 +54,19 @@ def sayfa_cek(sorgu, isaret):
     istek = urllib.request.Request(ADRES, data=json.dumps(govde).encode(), headers={
         "Content-Type": "application/json", "Accept": "application/json",
         "User-Agent": "tender (github.com/Fatih771/tender)"})
-    try:
-        with urllib.request.urlopen(istek, timeout=60) as cevap:
-            return json.load(cevap)
-    except urllib.error.HTTPError as h:
-        print(f"TED hata kodu {h.code}: {h.read().decode('utf-8', 'replace')[:300]}")
-    except Exception as h:
-        print(f"Bağlantı hatası: {type(h).__name__}")
+    for deneme in range(3):
+        try:
+            with urllib.request.urlopen(istek, timeout=60) as cevap:
+                return json.load(cevap)
+        except urllib.error.HTTPError as h:
+            print(f"TED hata kodu {h.code} (deneme {deneme + 1})")
+            if h.code != 429 or deneme == 2:
+                return None
+            sure = h.headers.get("Retry-After") or ""
+            time.sleep(min(int(sure), 180) if sure.isdigit() else 60)
+        except Exception as h:
+            print(f"Bağlantı hatası: {type(h).__name__}")
+            return None
     return None
 
 
