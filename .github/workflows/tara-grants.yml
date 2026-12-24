@@ -1,0 +1,39 @@
+name: Tara Grants
+
+on:
+  schedule:
+    - cron: "23 11 * * *"  # Türkiye saati 14:23
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tara
+  cancel-in-progress: false
+
+jobs:
+  grants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mevcut veriyi indir
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p veri
+          dosyalar=$(gh release view veri --json assets -q '.assets[].name')
+          if grep -qx grants.jsonl.gz <<< "$dosyalar"; then
+            gh release download veri -p grants.jsonl.gz -D veri
+          fi
+
+      - name: Grants.gov tara
+        run: python3 src/grants.py
+
+      - name: Veriyi yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload veri veri/grants.jsonl.gz --clobber
