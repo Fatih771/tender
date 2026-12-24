@@ -11,7 +11,7 @@ import sam
 
 ADRES = "https://api.ted.europa.eu/v3/notices/search"
 DOSYA = "veri/ted.jsonl.gz"
-EN_COK_ISTEK = 40
+EN_COK_ISTEK = 60
 BEKLEME = 2
 # İletişim bilgisi içeren alan istenmez.
 ALANLAR = [

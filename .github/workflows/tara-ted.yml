@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       sayfa:
-        description: "Kaç istek atılsın (1-40)"
+        description: "Kaç istek atılsın (1-60)"
         default: "1"
 
 permissions:
@@ -40,7 +40,7 @@ jobs:
 
       - name: TED tara
         env:
-          SAYFA: ${{ inputs.sayfa || '40' }}
+          SAYFA: ${{ inputs.sayfa || '60' }}
         run: python3 src/ted.py
 
       - name: Veriyi yükle
