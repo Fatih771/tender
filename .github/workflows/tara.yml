@@ -1,0 +1,51 @@
+name: Tara
+
+on:
+  schedule:
+    - cron: "17 6 * * *"    # Türkiye saati 09:17
+    - cron: "17 18 * * *"   # Türkiye saati 21:17
+  workflow_dispatch:
+    inputs:
+      sayfa:
+        description: "Kaç istek atılsın (1-3)"
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tara
+  cancel-in-progress: false
+
+jobs:
+  sam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mevcut veriyi indir
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p veri
+          if gh release view veri > /dev/null 2>&1; then
+            dosyalar=$(gh release view veri --json assets -q '.assets[].name')
+            if grep -qx sam.jsonl.gz <<< "$dosyalar"; then
+              gh release download veri -p sam.jsonl.gz -D veri
+            fi
+          else
+            gh release create veri --title "Veri" --notes "Güncel ham kayıtlar. Her çalışmada üzerine yazılır."
+          fi
+
+      - name: SAM.gov tara
+        env:
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
+          SAYFA: ${{ inputs.sayfa || '3' }}
+        run: python3 src/sam.py
+
+      - name: Veriyi yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload veri veri/sam.jsonl.gz --clobber
